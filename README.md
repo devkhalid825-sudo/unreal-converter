@@ -36,3 +36,15 @@ Serve .wasm as application/wasm, .js as text/javascript, .json as application/js
     python -m unittest -v
 
 Tests cover fixture packaging, exclusions, HTTP ranges and a mocked UAT process. The small test module is not an Unreal application. No live Unreal build, Blueprint compatibility, visual optimization or cloud deployment has been verified. The web target is experimental. Browser rendering requires compatible client hardware.
+
+## One-click publisher
+
+Run python publisher.py from this directory and open http://127.0.0.1:8765/ on the same computer. Choose the ZIP made by the CLI or a zipped Wasm export. The uploader accepts a single web root at the top level or one folder down, up to 8 GiB compressed and expanded. Free disk space should exceed four times the expanded size. Local previews save releases and use temporary loopback links. Restarting stops the previews. The releases folder is ignored by Git.
+
+For AWS use an existing AWS CLI profile with scoped S3 write access, a private bucket and a dedicated CloudFront hostname configured as above. Use a separate trusted domain from applications that hold login cookies. Set values before starting the publisher.
+
+    $env:UEWEB_BUCKET = 'your-bucket'
+    $env:UEWEB_DOMAIN = 'play.example.org'
+    python publisher.py
+
+Choose AWS and click Publish publicly. Each upload gets a random prefix. Assets are uploaded before index.html. The publisher checks the live page isolation headers. If checks fail, uploaded objects can still exist and incur charges. Review the prefix in S3. A random path is not access control. Do not expose the local dashboard to external users or upload untrusted submissions. The AWS branch has mock tests only. Shared hosting uses the generated ZIP manually.

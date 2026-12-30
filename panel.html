@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>UnrealWeb · Publish</title>
+<style>
+*{box-sizing:border-box}body{background:#101419;color:#f1f5ff;font:16px/1.55 system-ui;margin:0}main{width:min(610px,92%);margin:8vh auto}small{color:#72e7c4;font:bold 13px monospace;letter-spacing:2px}h1{font-size:clamp(32px,6vw,52px);letter-spacing:-2px;margin:20px 0 0}p{color:#bac5d3}section{background:#1a212b;border:1px solid #344151;border-radius:18px;padding:25px;margin:25px 0}input,select,button{width:100%;padding:15px;border:1px solid #445468;background:#101419;color:white;border-radius:10px;font:inherit;margin:8px 0 20px}button{background:#72e7c4;color:#08281e;font-weight:bold;cursor:pointer;margin-bottom:0}button:disabled{opacity:.55}a{color:#72e7c4;overflow-wrap:anywhere}output{display:block;margin-top:12px}label{font-weight:600}
+</style>
+<main><small>UNREALWEB / PUBLISHER</small><h1>Publish a web build</h1><p>Package your project for Wasm in Unreal first. Upload the Wasm ZIP with index.html and all its assets. Windows EXE files cannot run here.</p>
+<section><label for=file>01 &nbsp; Web package</label><input type=file accept=.zip id=file>
+<label for=mode>02 &nbsp; Destination</label><select id=mode><option value=local>Local preview · this computer only</option><option value=aws>AWS · public CloudFront link</option></select>
+<div id=note></div><button id=go>Generate preview link</button><output id=statusbox role=status></output><a id=link target=_blank rel=noopener></a></section>
+<p>Only upload trusted builds. Local links expire when the publisher stops. A public URL can be opened by anyone with the link.</p></main>
+<script>
+const $=s=>document.getElementById(s),mode=$('mode'),go=$('go'),link=$('link'),msg=$('statusbox')
+mode.onchange=()=>{go.textContent=mode.value==='aws'?'Publish publicly to AWS':'Generate preview link';$('note').textContent=mode.value==='aws'?'Uses your configured AWS account. Storage and delivery charges may apply.':'';link.textContent=msg.textContent='';link.removeAttribute('href')}
+go.onclick=async()=>{
+const zip=$('file').files[0];if(!zip)return msg.textContent='Select a ZIP first.'
+go.disabled=mode.disabled=true;link.textContent='';link.removeAttribute('href');msg.textContent='Checking and packaging files…'
+try{const r=await fetch('/'+mode.value,{method:'POST',headers:{'X-Upload':'zip'},body:zip}),j=await r.json();if(!r.ok)throw Error(j.error)
+link.href=link.textContent=j.url;msg.textContent=mode.value==='aws'?'Published. Test the link on your target devices.':'Preview ready. Local ZIP saved to releases/'+j.id+'.zip'}
+catch(e){msg.textContent=e.message}finally{go.disabled=mode.disabled=false}}
+</script>
