@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import urllib.request
+from urllib.parse import quote
 import zipfile
 import unrealweb as ue
 
@@ -66,7 +67,23 @@ def publish(root, key):
     with urllib.request.urlopen(url,timeout=20) as response:
         if response.status != 200 or any(response.headers.get(k)!=v for k,v in ue.HEADERS.items() if k.startswith('Cross-')):
             raise ValueError('Uploaded but isolation headers failed. Check CloudFront: '+url)
+    for file in files:
+        if file.suffix in ('.wasm', '.pak', '.ucas', '.utoc') and file.stat().st_size:
+            verify_asset(url.rsplit('/', 1)[0] + '/' + quote(file.relative_to(root).as_posix()), file)
     return url
+
+
+def verify_asset(url, file):
+    """Probe a single byte without downloading a large application bundle."""
+    request = urllib.request.Request(url, headers={'Range': 'bytes=0-0', 'Accept-Encoding': 'identity'})
+    with urllib.request.urlopen(request, timeout=20) as response, file.open('rb') as local:
+        headers = response.headers
+        if (response.status != 206
+                or headers.get('Content-Range') != f'bytes 0-0/{file.stat().st_size}'
+                or headers.get('Content-Encoding', 'identity') != 'identity'
+                or headers.get('Content-Type', '').split(';')[0].strip() != ue.TYPES[file.suffix]
+                or response.read(2) != local.read(1)):
+            raise ValueError('Uploaded but file type or raw byte-range check failed: ' + url)
 
 
 class Panel(ue.http.server.BaseHTTPRequestHandler):

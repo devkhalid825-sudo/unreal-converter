@@ -48,3 +48,4 @@ For AWS use an existing AWS CLI profile with scoped S3 write access, a private b
     python publisher.py
 
 Choose AWS and click Publish publicly. Each upload gets a random prefix. Assets are uploaded before index.html. The publisher checks the live page isolation headers. If checks fail, uploaded objects can still exist and incur charges. Review the prefix in S3. A random path is not access control. Do not expose the local dashboard to external users or upload untrusted submissions. The AWS branch has mock tests only. Shared hosting uses the generated ZIP manually.
+After upload the publisher probes the MIME type and first raw byte range of each nonempty Wasm, PAK, UCAS and UTOC file. A probe does not verify the entire file or gameplay.

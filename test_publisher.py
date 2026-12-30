@@ -30,7 +30,8 @@ class PublishTests(unittest.TestCase):
             pub.extract(z,self.base/'out')
         self.assertFalse((self.base/'outside').exists())
 
-    def test_publish(self):
+    @patch.object(pub, 'verify_asset')
+    def test_publish(self, verify):
         reply = MagicMock()
         reply.__enter__.return_value.status = 200
         reply.__enter__.return_value.headers = pub.ue.HEADERS
@@ -38,7 +39,25 @@ class PublishTests(unittest.TestCase):
             url = pub.publish(self.src,'random')
             self.assertEqual(url,'https://demo.example.org/random/index.html')
             self.assertEqual(run.call_count,3)
+            self.assertEqual(verify.call_count,2)
             self.assertIn('s3://test/random/index.html',run.call_args.args[0])
             reply.__enter__.return_value.headers = {}
             with self.assertRaises(ValueError):
                 pub.publish(self.src,'random')
+
+    def test_range_check(self):
+        asset = self.src/'sample.pak'
+        reply = MagicMock()
+        data = reply.__enter__.return_value
+        data.status = 206
+        data.headers = {'Content-Range':'bytes 0-0/10','Content-Type':'application/octet-stream'}
+        data.read.return_value = b'0'
+        with patch.object(pub.urllib.request,'urlopen',return_value=reply):
+            pub.verify_asset('https://example.org/sample.pak',asset)
+            data.status = 200
+            with self.assertRaises(ValueError):
+                pub.verify_asset('https://example.org/sample.pak',asset)
+            data.status = 206
+            data.headers['Content-Encoding'] = 'gzip'
+            with self.assertRaises(ValueError):
+                pub.verify_asset('https://example.org/sample.pak',asset)
